@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FFF8F0">
+    <title>Arraiá do DEVIC • Caça-palavras</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap');
+        
+        :root {
+            --bg: #FFF8F0;
+            --accent: #E07A5F;
+            --select: #81B29A;
+            --found: #E9C46A;
+            --text: #3D405B;
+            --grid-bg: #FFFFFF;
+            --cell-bg: #FAFAFA;
+            --success: #81B29A;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .main-container {
+            width: 100%;
+            max-width: clamp(340px, 95vw, 520px);
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #E07A5F 0%, #E9C46A 100%);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header h1 {
+            font-family: 'Poppins', system_ui, sans-serif;
+            font-size: 1.95rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        
+        /* Título azul com borda branca */
+        #game-title span {
+            color: #1E88E5 !important;
+            -webkit-text-stroke: 1.8px #FFFFFF;
+            text-stroke: 1.8px #FFFFFF;
+            paint-order: stroke fill;
+        }
+        
+        .restart-btn {
+            background: #1E88E5;
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(30, 136, 229, 0.3);
+        }
+        
+        .restart-btn:hover {
+            background: #1565C0;
+            transform: translateY(-1px);
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.96);
+        }
+        
+        .level-progress {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 20px;
+            background: #F8F4EC;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #3D405B;
+        }
+        
+        .level-label {
+            color: #E07A5F;
+            font-weight: 700;
+        }
+        
+        .progress-text {
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .game-content {
+            padding: 14px 18px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .grid-container {
+            position: relative;
+            width: 100%;
+            max-width: min(92vw, 420px);
+            margin: 0 auto;
+            aspect-ratio: 1 / 1;
+            background: var(--grid-bg);
+            border-radius: 20px;
+            padding: 10px;
+            box-shadow: 0 8px 25px rgba(61, 64, 91, 0.12),
+                        inset 0 1px 0 rgba(255,255,255,0.9);
+            touch-action: none;
+        }
+        
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+            width: 100%;
+            height: 100%;
+            background: #F1EDE4;
+            border-radius: 14px;
+            padding: 8px;
+        }
+        
+        .cell {
+            background: var(--cell-bg);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            transition: background-color 0.08s ease, 
+                        transform 0.1s ease,
+                        box-shadow 0.1s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            cursor: pointer;
+        }
+        
+        .cell:active {
+            transform: scale(0.92);
+        }
+        
+        .cell.selecting {
+            background: var(--select);
+            color: white;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(129, 178, 154, 0.4);
+            z-index: 10;
+            font-weight: 800;
+        }
+        
+        .cell.found {
+            background: var(--found);
+            color: #3D405B;
+            font-weight: 800;
+            box-shadow: 0 2px 8px rgba(233, 196, 106, 0.35);
+            position: relative;
+        }
+        
+        .cell.found::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                135deg,
+                rgba(255,255,255,0.25) 0%,
+                transparent 50%
+            );
+            border-radius: 10px;
+            pointer-events: none;
+        }
+        
+        .cell.wrong {
+            background: #FFCDD2 !important;
+            animation: shake 0.3s ease;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        
+        .word-list-section {
+            background: #F8F4EC;
+            border-radius: 16px;
+            padding: 12px 16px;
+        }
+        
+        #word-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+        
+        .word-item {
+            background: white;
+            color: var(--text);
+            padding: 7px 14px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+            user-select: none;
+        }
+        
+        .word-item.found {
+            text-decoration: line-through;
+            text-decoration-color: #E07A5F;
+            text-decoration-thickness: 2.5px;
+            opacity: 0.6;
+            background: #F1EDE4;
+            box-shadow: none;
+            color: #6B705C;
+        }
+        
+        .win-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(61, 64, 91, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            animation: fadeIn 0.25s ease forwards;
+            border-radius: 24px;
+        }
+        
+        .win-content {
+            background: white;
+            padding: 32px 28px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 280px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        .win-content h2 {
+            font-size: 1.6rem;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+        
+        .win-content p {
+            color: #6B705C;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        
+        .win-content button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 9999px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .win-content button:hover {
+            background: #D46A4F;
+            transform: translateY(-2px);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.75) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        @media (max-width: 380px) {
+            .main-container {
+                max-width: 100%;
+                border-radius: 20px;
+            }
+            
+            .grid-container {
+                max-width: 92vw;
+            }
+            
+            .cell {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container" id="main-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <h1 id="game-title">
+                    <span style="color:#E07A5F">A</span><span style="color:#F4D35E">r</span><span style="color:#81B29A">r</span><span style="color:#E9A15E">a</span><span style="color:#A8DADC">i</span><span style="color:#E8A87C">á</span>
+                    <span style="color:#E07A5F"> </span>
+                    <span style="color:#F4D35E">d</span><span style="color:#81B29A">o</span>
+                    <span style="color:#E07A5F"> </span>
+                    <span style="color:#E9A15E">D</span><span style="color:#A8DADC">E</span><span style="color:#E8A87C">V</span><span style="color:#E07A5F">I</span><span style="color:#F4D35E">C</span>
+                </h1>
+            </div>
+            <button class="restart-btn" id="restart-btn" onclick="generateNewGame()">
+                <span>Reiniciar</span>
+            </button>
+        </div>
+        
+        <!-- Nível e Progresso -->
+        <div class="level-progress">
+            <div class="level-label" id="level-label">Nível 1</div>
+            <div class="progress-text">Palavras encontradas: <span id="found-count">0</span>/18</div>
+        </div>
+        
+        <div class="game-content">
+            <!-- Grid -->
+            <div class="grid-container">
+                <div id="grid"></div>
+            </div>
+            
+            <!-- Word List -->
+            <div class="word-list-section">
+                <div id="word-list">
+                    <span class="word-item" data-word="BOLO">BOLO</span>
+                    <span class="word-item" data-word="CANJICA">CANJICA</span>
+                    <span class="word-item" data-word="MILHO">MILHO</span>
+                    <span class="word-item" data-word="COCADA">COCADA</span>
+                    <span class="word-item" data-word="PASTEL">PASTEL</span>
+                    <span class="word-item" data-word="CUSCUZ">CUSCUZ</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // ARRAIÁ DO DEVIC - Jogo de Caça-palavras
+        // Grade 8x8 • Palavras temáticas de Festa Junina
+        // ============================================
+        
+        const GRID_SIZE = 8;
+        
+        // Níveis do jogo
+        const LEVELS = [
+            {
+                level: 1,
+                words: ['BOLO', 'CANJICA', 'MILHO', 'COCADA', 'PASTEL', 'CUSCUZ']
+            },
+            {
+                level: 2,
+                words: ['CALDO', 'PIPOCA', 'CURAL', 'PAMONHA', 'TAPIOCA', 'PINHAO']
+            },
+            {
+                level: 3,
+                words: ['CHAPEU', 'MUSICA', 'SANFONA', 'DANCA', 'FOGUEIRA', 'BANDEIRA']
+            }
+        ];
+        
+        let currentLevelIndex = 0;
+        let totalFound = 0;  // Progresso global (0 a 18)
+        
+        // Estado do jogo
+        let gridData = [];
+        let foundWords = new Set();
+        let selecting = false;
+        let startRow = -1;
+        let startCol = -1;
+        let selectedCells = [];
+        
+        // 8 direções possíveis (inclui invertidas)
+        const DIRECTIONS = [
+            [1, 0],   // horizontal direita
+            [-1, 0],  // horizontal esquerda
+            [0, 1],   // vertical baixo
+            [0, -1],  // vertical cima
+            [1, 1],   // diagonal baixo-direita
+            [-1, 1],  // diagonal baixo-esquerda
+            [1, -1],  // diagonal cima-direita
+            [-1, -1]  // diagonal cima-esquerda
+        ];
+        
+        /**
+         * Verifica se é possível colocar a palavra na posição e direção
+         */
+        function canPlace(grid, word, startRow, startCol, dx, dy) {
+            const L = word.length;
+            for (let i = 0; i < L; i++) {
+                const r = startRow + i * dy;
+                const c = startCol + i * dx;
+                if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) {
+                    return false;
+                }
+                if (grid[r][c] !== '' && grid[r][c] !== word[i]) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        
+        /**
+         * Coloca a palavra na grade
+         */
+        function placeWord(grid, word, startRow, startCol, dx, dy) {
+            const L = word.length;
+            for (let i = 0; i < L; i++) {
+                const r = startRow + i * dy;
+                const c = startCol + i * dx;
+                grid[r][c] = word[i];
+            }
+        }
+        
+        /**
+         * Gera uma nova grade com todas as palavras colocadas
+         * Tenta múltiplas vezes até conseguir
+         */
+        function placeAllWords(wordsToPlace) {
+            let grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(''));
+            
+            // Ordena palavras da mais longa para a mais curta (melhor chance de encaixe)
+            const sortedWords = [...wordsToPlace].sort((a, b) => b.length - a.length);
+            
+            for (let word of sortedWords) {
+                let placed = false;
+                const maxAttempts = 250;
+                
+                for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                    // Escolhe direção aleatória
+                    const dirIndex = Math.floor(Math.random() * DIRECTIONS.length);
+                    const [dx, dy] = DIRECTIONS[dirIndex];
+                    
+                    // Posição inicial aleatória
+                    const r = Math.floor(Math.random() * GRID_SIZE);
+                    const c = Math.floor(Math.random() * GRID_SIZE);
+                    
+                    if (canPlace(grid, word, r, c, dx, dy)) {
+                        placeWord(grid, word, r, c, dx, dy);
+                        placed = true;
+                        break;
+                    }
+                }
+                
+                if (!placed) {
+                    // Falhou em colocar esta palavra → reinicia toda a grade
+                    return null;
+                }
+            }
+            
+            // Preenche células vazias com letras aleatórias
+            const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c] === '') {
+                        grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
+                    }
+                }
+            }
+            
+            return grid;
+        }
+        
+        /**
+         * Carrega um nível específico (atualiza UI, palavras, grade e progresso)
+         */
+        function loadLevel(levelIndex) {
+            currentLevelIndex = levelIndex;
+            const levelData = LEVELS[currentLevelIndex];
+            
+            // Remove botão fallback se existir
+            const fallbackBtn = document.getElementById('fallback-continue-btn');
+            if (fallbackBtn) fallbackBtn.remove();
+            
+            // Atualiza label do nível
+            const levelLabel = document.getElementById('level-label');
+            if (levelLabel) levelLabel.textContent = `Nível ${levelData.level}`;
+            
+            // Remove overlay se existir
+            const existingOverlay = document.getElementById('win-overlay');
+            if (existingOverlay) existingOverlay.remove();
+            
+            // Gera nova grade com as palavras do nível atual
+            let newGrid = null;
+            let attempts = 0;
+            const maxOuterAttempts = 60;
+            
+            while (!newGrid && attempts < maxOuterAttempts) {
+                newGrid = placeAllWords(levelData.words);
+                attempts++;
+            }
+            
+            if (!newGrid) {
+                console.warn('Não foi possível gerar grade válida. Usando fallback.');
+                newGrid = Array.from({ length: GRID_SIZE }, () => 
+                    Array.from({ length: GRID_SIZE }, () => 
+                        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random() * 26)]
+                    )
+                );
+            }
+            
+            gridData = newGrid;
+            foundWords.clear();
+            selectedCells = [];
+            selecting = false;
+            
+            renderGrid();
+            updateWordListUI(levelData.words);  // Atualiza lista de palavras do nível
+            updateProgress();
+        }
+        
+        /**
+         * Gera um novo jogo completo (reinicia do Nível 1)
+         */
+        function generateNewGame() {
+            currentLevelIndex = 0;
+            totalFound = 0;
+            loadLevel(0);
+        }
+        
+        /**
+         * Renderiza a grade 8x8 no DOM
+         */
+        function renderGrid() {
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.textContent = gridData[r][c];
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    
+                    // Evita seleção de texto durante o arrasto
+                    cell.addEventListener('selectstart', e => e.preventDefault());
+                    
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+        
+        /**
+         * Atualiza o destaque visual da seleção atual
+         */
+        function applySelectionHighlight() {
+            // Remove destaque anterior
+            document.querySelectorAll('.cell.selecting').forEach(el => {
+                el.classList.remove('selecting');
+            });
+            
+            // Aplica nas células selecionadas
+            selectedCells.forEach(el => {
+                el.classList.add('selecting');
+            });
+        }
+        
+        /**
+         * Limpa todos os destaques temporários de seleção
+         */
+        function clearSelection() {
+            document.querySelectorAll('.cell.selecting').forEach(el => {
+                el.classList.remove('selecting');
+            });
+            selectedCells = [];
+        }
+        
+        /**
+         * Animação suave ao encontrar uma palavra
+         */
+        function animateFound(cells) {
+            cells.forEach((cell, index) => {
+                setTimeout(() => {
+                    cell.style.transition = 'transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease';
+                    cell.style.transform = 'scale(1.25)';
+                    
+                    setTimeout(() => {
+                        cell.style.transform = 'scale(1)';
+                        // Remove transição inline após animação
+                        setTimeout(() => {
+                            cell.style.transition = '';
+                        }, 200);
+                    }, 220);
+                }, index * 45);
+            });
+        }
+        
+        /**
+         * Verifica se o jogador completou o nível atual e avança ou finaliza
+         */
+        function checkForWin() {
+            const currentWords = LEVELS[currentLevelIndex].words;
+            if (foundWords.size === currentWords.length) {
+                const container = document.getElementById('main-container');
+                
+                // Progresso já foi atualizado palavra por palavra em handlePointerUp
+                
+                const overlay = document.createElement('div');
+                overlay.id = 'win-overlay';
+                overlay.className = 'win-overlay';
+                
+                if (currentLevelIndex < LEVELS.length - 1) {
+                    // Nível intermediário - mensagem de avanço
+                    overlay.innerHTML = `
+                        <div class="win-content">
+                            <h2 style="color:#81B29A">Você passou para o próximo nível!</h2>
+                            <p>Parabéns! Continue descobrindo mais palavras do Arraiá.</p>
+                            <button id="continue-btn">Continuar</button>
+                        </div>
+                    `;
+                    
+                    container.appendChild(overlay);
+                    
+                    const continueBtn = overlay.querySelector('#continue-btn');
+                    continueBtn.onclick = () => {
+                        overlay.remove();
+                        loadLevel(currentLevelIndex + 1);
+                    };
+                    
+                    // Clique fora do conteúdo central → mostra botão "Continuar" abaixo do contador
+                    overlay.onclick = (e) => {
+                        if (e.target === overlay) {
+                            overlay.remove();
+                            showFallbackContinueButton();
+                        }
+                    };
+                } else {
+                    // Nível final (Nível 3) - mensagem especial de parabéns
+                    overlay.innerHTML = `
+                        <div class="win-content">
+                            <h2 style="color:#E07A5F; font-size:1.7rem;">Parabéns!</h2>
+                            <p style="font-size:1.05rem; line-height:1.5;">Você encontrou todas as palavras do nosso Arraiá!</p>
+                            <button id="restart-final-btn">Jogar novamente</button>
+                        </div>
+                    `;
+                    
+                    container.appendChild(overlay);
+                    
+                    const restartBtn = overlay.querySelector('#restart-final-btn');
+                    restartBtn.onclick = () => {
+                        overlay.remove();
+                        generateNewGame();
+                    };
+                    
+                    // Para a vitória final, clique fora simplesmente fecha
+                    overlay.onclick = (e) => {
+                        if (e.target === overlay) {
+                            overlay.remove();
+                        }
+                    };
+                }
+            }
+        }
+        
+        /**
+         * Atualiza a lista de palavras do nível atual (dinâmica)
+         */
+        function updateWordListUI(words) {
+            const listContainer = document.getElementById('word-list');
+            listContainer.innerHTML = '';
+            
+            words.forEach(word => {
+                const span = document.createElement('span');
+                span.className = 'word-item';
+                span.dataset.word = word;
+                span.textContent = word;
+                
+                if (foundWords.has(word)) {
+                    span.classList.add('found');
+                }
+                
+                listContainer.appendChild(span);
+            });
+        }
+        
+        /**
+         * Atualiza o contador de progresso global (0/18)
+         */
+        function updateProgress() {
+            const countEl = document.getElementById('found-count');
+            if (countEl) countEl.textContent = totalFound;
+        }
+        
+        /**
+         * Mostra um botão "Continuar" abaixo do contador de progresso
+         * (usado quando o jogador clica fora do overlay de avanço de nível)
+         */
+        function showFallbackContinueButton() {
+            // Remove botão anterior se existir
+            const existingBtn = document.getElementById('fallback-continue-btn');
+            if (existingBtn) existingBtn.remove();
+            
+            const levelProgress = document.querySelector('.level-progress');
+            if (!levelProgress) return;
+            
+            const btn = document.createElement('button');
+            btn.id = 'fallback-continue-btn';
+            btn.textContent = 'Continuar';
+            btn.style.cssText = `
+                background: #1E88E5;
+                color: white;
+                border: none;
+                padding: 6px 18px;
+                border-radius: 9999px;
+                font-size: 0.85rem;
+                font-weight: 700;
+                cursor: pointer;
+                margin-left: 10px;
+                box-shadow: 0 2px 6px rgba(30, 136, 229, 0.3);
+                transition: all 0.2s ease;
+            `;
+            
+            btn.onclick = () => {
+                btn.remove();
+                loadLevel(currentLevelIndex + 1);
+            };
+            
+            // Adiciona o botão ao final da barra de nível/progresso
+            levelProgress.appendChild(btn);
+            
+            // Remove automaticamente se o jogador avançar de outra forma
+            setTimeout(() => {
+                if (btn && btn.parentNode) {
+                    // O botão some se o nível mudar
+                }
+            }, 100);
+        }
+        
+        /**
+         * Inicia a seleção ao pressionar uma célula
+         */
+        function handlePointerDown(e) {
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            
+            selecting = true;
+            startRow = parseInt(cell.dataset.row);
+            startCol = parseInt(cell.dataset.col);
+            selectedCells = [cell];
+            
+            applySelectionHighlight();
+            
+            // Evita scroll acidental em mobile
+            e.preventDefault();
+        }
+        
+        /**
+         * Atualiza a seleção enquanto o usuário arrasta
+         */
+        function handlePointerMove(e) {
+            if (!selecting) return;
+            
+            const elemUnder = document.elementFromPoint(e.clientX, e.clientY);
+            const cell = elemUnder ? elemUnder.closest('.cell') : null;
+            
+            if (!cell) return;
+            
+            const r = parseInt(cell.dataset.row);
+            const c = parseInt(cell.dataset.col);
+            
+            const dr = r - startRow;
+            const dc = c - startCol;
+            const dist = Math.max(Math.abs(dr), Math.abs(dc));
+            
+            // Só permite linhas retas (horizontal, vertical ou diagonal 45°)
+            if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) {
+                return;
+            }
+            
+            if (dist === 0) {
+                selectedCells = [cell];
+                applySelectionHighlight();
+                return;
+            }
+            
+            // Calcula o passo unitário na direção
+            const stepR = dr === 0 ? 0 : (dr > 0 ? 1 : -1);
+            const stepC = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
+            
+            // Verifica se a célula atual está exatamente na linha reta
+            const expectedR = startRow + dist * stepR;
+            const expectedC = startCol + dist * stepC;
+            
+            if (expectedR !== r || expectedC !== c) {
+                return;
+            }
+            
+            // Reconstrói o caminho completo da seleção
+            const path = [];
+            for (let i = 0; i <= dist; i++) {
+                const cr = startRow + i * stepR;
+                const cc = startCol + i * stepC;
+                const cellEl = document.querySelector(
+                    `#grid .cell[data-row="${cr}"][data-col="${cc}"]`
+                );
+                if (cellEl) path.push(cellEl);
+            }
+            
+            selectedCells = path;
+            applySelectionHighlight();
+        }
+        
+        /**
+         * Finaliza a seleção e verifica se formou uma palavra válida
+         */
+        function handlePointerUp(e) {
+            if (!selecting) return;
+            selecting = false;
+            
+            if (selectedCells.length >= 3) {
+                // Monta a palavra a partir das letras selecionadas
+                const letters = selectedCells.map(el => el.textContent.trim()).join('');
+                const reversed = letters.split('').reverse().join('');
+                
+                let matched = false;
+                
+                const currentWords = LEVELS[currentLevelIndex].words;
+                for (let word of currentWords) {
+                    if (foundWords.has(word)) continue;
+                    
+                    if (letters === word || reversed === word) {
+                        // Palavra encontrada!
+                        foundWords.add(word);
+                        totalFound++;           // Atualiza progresso global
+                        updateProgress();
+                        
+                        // Marca as células como encontradas permanentemente
+                        selectedCells.forEach(el => {
+                            el.classList.add('found');
+                            el.classList.remove('selecting');
+                        });
+                        
+                        updateWordListUI(currentWords);
+                        animateFound(selectedCells);
+                        checkForWin();
+                        
+                        matched = true;
+                        break;
+                    }
+                }
+                
+                if (!matched) {
+                    // Seleção incorreta → feedback visual rápido
+                    selectedCells.forEach(el => {
+                        el.classList.add('wrong');
+                        setTimeout(() => {
+                            el.classList.remove('wrong');
+                        }, 280);
+                    });
+                }
+            }
+            
+            // Sempre limpa a seleção temporária
+            clearSelection();
+        }
+        
+        /**
+         * Inicializa o jogo
+         */
+        function initGame() {
+            const gridContainer = document.getElementById('grid');
+            
+            // Eventos de ponteiro (funciona com mouse + touch)
+            gridContainer.addEventListener('pointerdown', handlePointerDown);
+            document.addEventListener('pointermove', handlePointerMove);
+            document.addEventListener('pointerup', handlePointerUp);
+            
+            // Impede menu de contexto ao pressionar longo (mobile)
+            gridContainer.addEventListener('contextmenu', e => e.preventDefault());
+            
+            // Impede zoom acidental em double-tap em alguns dispositivos
+            gridContainer.addEventListener('dblclick', e => e.preventDefault());
+            
+            // Inicia o primeiro jogo (Nível 1)
+            generateNewGame();
+            
+            // Dica opcional no console (para devs)
+            console.log('%c[Arraiá do DEVIC] Jogo de caça-palavras iniciado com sucesso!', 'color:#81B29A');
+        }
+        
+        // Inicia tudo quando o DOM estiver pronto
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initGame);
+        } else {
+            initGame();
+        }
+    </script>
+</body>
+</html>
